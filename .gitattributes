@@ -1,0 +1,26 @@
+# ============================================================
+# 统一仓库换行符：避免 Windows CRLF 导致 Linux 容器内脚本/配置报错
+# ============================================================
+
+* text=auto eol=lf
+
+# Shell、容器构建与配置文件强制使用 LF
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.conf text eol=lf
+*.cnf text eol=lf
+*.properties text eol=lf
+*.xml text eol=lf
+*.java text eol=lf
+*.md text eol=lf
+*.html text eol=lf
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+.env.example text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+
+# Windows 批处理脚本保持 CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf

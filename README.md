@@ -4,13 +4,14 @@
 
 **面向 Java / Spring Boot / Spring AI 开发者的 Docker 从入门到实战手册与 25 套企业级容器脚本库**
 
+[![CI Validate](https://github.com/xxxxsn/docker-learning/actions/workflows/validate.yml/badge.svg)](https://github.com/xxxxsn/docker-learning/actions/workflows/validate.yml)
 ![Docker Compose V2](https://img.shields.io/badge/Docker%20Compose-V2-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![Enterprise Stacks](https://img.shields.io/badge/Container%20Stacks-25-2ea44f?style=flat-square)
 ![Conflict-Free Ports](https://img.shields.io/badge/Default%20Ports-43%20Conflict--Free-blue?style=flat-square)
 ![Stack](https://img.shields.io/badge/Focus-Java%20%C2%B7%20Spring%20Boot%20%C2%B7%20Spring%20AI-6DB33F?style=flat-square&logo=springboot&logoColor=white)
 ![Platform](https://img.shields.io/badge/Docs-Windows%20PowerShell%20%2F%20WSL2-0078D4?style=flat-square)
 
-[核心亮点](#核心亮点) · [快速开始](#快速开始) · [学习路线](#两周学习路线) · [常用容器库](#25-套常用容器速查矩阵) · [企业联动组合](#4-套企业高频联动组合) · [目录结构](#目录结构) · [自定义扩展](#如何扩展新容器)
+[核心亮点](#核心亮点) · [快速开始](#快速开始) · [学习路线](#两周学习路线) · [速查与避坑卡](DOCKER_CHEATSHEET.md) · [常用容器库](#25-套常用容器速查矩阵) · [企业联动组合](#4-套企业高频联动组合) · [目录结构](#目录结构) · [自定义扩展](#如何扩展新容器)
 
 </div>
 
@@ -76,8 +77,8 @@ flowchart LR
 - [ ] **阶段三（第 5~8 天）**：第 3 章 — `Dockerfile` 核心指令、分层缓存、基础版与多阶段构建优化版
   - 对照示例：[dockerfile-v1-basic/Dockerfile](examples/dockerfile-v1-basic/Dockerfile) · [dockerfile-v2-multistage/Dockerfile](examples/dockerfile-v2-multistage/Dockerfile) · [.dockerignore](examples/dockerfile-v2-multistage/.dockerignore)
 - [ ] **阶段四（第 9~12 天）**：第 4 章 — `docker-compose.yml` 编排、`depends_on` + `healthcheck` 启动顺序控制
-  - 对照示例：[compose-springboot-stack/docker-compose.yml](examples/compose-springboot-stack/docker-compose.yml) · [nginx/default.conf](examples/compose-springboot-stack/nginx/default.conf)
-- [ ] **阶段五（第 13~14 天）**：第 5 章 — 排障四板斧、常见故障清单、磁盘清理、仓库推送与离线 `save` / `load`
+  - 对照示例：[compose-springboot-stack/docker-compose.yml](examples/compose-springboot-stack/docker-compose.yml) · [内置 Spring Boot 3 Demo](examples/compose-springboot-stack/app/pom.xml) · [nginx/default.conf](examples/compose-springboot-stack/nginx/default.conf)
+- [ ] **阶段五（第 13~14 天）**：第 5 章 — 排障四板斧、常见故障清单、磁盘清理、仓库推送与离线 `save` / `load`（配套 [DOCKER_CHEATSHEET.md](DOCKER_CHEATSHEET.md) 一页纸速查与 WSL2 避坑）
 - [ ] **附录工具箱**：第 6 章 — 熟悉并按需扩展 [containers/README.md](containers/README.md) 中的 25 套企业常用容器脚本
 
 ---
@@ -137,13 +138,17 @@ flowchart LR
 
 ```text
 docker-learning/
-├── .gitignore                        # 忽略 .env、data/、logs/ 等本地敏感或临时文件
+├── .gitattributes                    # 强制 LF 换行符，避免 Windows CRLF 弄坏容器脚本
+├── .gitignore                        # 忽略 .env、target/、data/、logs/ 等文件
+├── .github/workflows/validate.yml    # GitHub Actions：Compose 语法 + 端口 + 链接 + Maven 编译校验
 ├── README.md                         # 仓库首页导览（当前文件）
 ├── DOCKER_LEARNING_GUIDE.md          # 6 章完整自学主文档（命令 + 脚本 + 注释 + 踩坑）
+├── DOCKER_CHEATSHEET.md              # 一页纸速查卡 & Windows/WSL2 6 大避坑清单
 ├── examples/                         # 配合主文档实操的示例文件
 │   ├── dockerfile-v1-basic/          # 第 3 章：基础版 Spring Boot Dockerfile
 │   ├── dockerfile-v2-multistage/     # 第 3 章：多阶段构建优化版 Dockerfile + .dockerignore
-│   └── compose-springboot-stack/     # 第 4 章：Spring Boot + MySQL + Redis + Nginx 四件套
+│   └── compose-springboot-stack/     # 第 4 章：Nginx + Spring Boot 3 Demo + MySQL + Redis 四件套
+│       └── app/                      # 内置极简 Spring Boot 项目（/hello、/db、/redis）
 └── containers/                       # 第 6 章：25 套常用中间件 Compose 脚本库
     ├── README.md                     # 分类详情、联动组合与扩展规范
     ├── _template/                    # 新增容器的标准复制模板

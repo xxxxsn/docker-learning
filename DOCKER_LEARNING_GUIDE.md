@@ -481,7 +481,7 @@ docker compose down
 ### 4.4 本章综合实战：Spring Boot + MySQL 8 + Redis 7 + Nginx 四件套
 
 **使用场景**：用一份编排文件还原接近真实项目的完整部署拓扑：
-- 外部浏览器访问 `http://localhost`（80 端口）→ 进入 **Nginx**。
+- 外部浏览器访问 `http://localhost:8080`（默认 `NGINX_PORT=8080`）→ 进入 **Nginx**。
 - Nginx 通过自定义网络 `app-net` 将请求反向代理到 `http://app:8080`（**Spring Boot**）。
 - Spring Boot 等 MySQL、Redis 都变成 `healthy` 后再启动，通过服务名 `mysql:3306`、`redis:6379` 访问中间件。
 
@@ -489,6 +489,7 @@ docker compose down
 - [examples/compose-springboot-stack/docker-compose.yml](examples/compose-springboot-stack/docker-compose.yml)
 - [examples/compose-springboot-stack/.env.example](examples/compose-springboot-stack/.env.example)
 - [examples/compose-springboot-stack/nginx/default.conf](examples/compose-springboot-stack/nginx/default.conf)
+- [examples/compose-springboot-stack/app/](examples/compose-springboot-stack/app/pom.xml)（内置极简 Spring Boot 3 Demo + 多阶段 `Dockerfile`，开箱即用）
 
 **运行步骤**：
 
@@ -498,22 +499,27 @@ cd E:\Project\docker-learning\examples\compose-springboot-stack
 # 1. （可选）复制环境变量示例文件并按需修改端口/密码
 Copy-Item .env.example .env
 
-# 2. 将你自己的极简 Spring Boot 项目放到 ./app 目录（且目录内包含 Dockerfile），
-#    或直接修改 docker-compose.yml 中 app.build.context 指向你的项目路径
-
-# 3. 校验配置文件语法是否正确（不会真正启动容器）
+# 2. 校验配置文件语法是否正确（不会真正启动容器）
 docker compose config
 
-# 4. 启动整套服务
+# 3. 构建内置 ./app 并启动整套服务
 docker compose up -d --build
 
-# 5. 观察 MySQL/Redis 变为 healthy 后 app 自动启动
+# 4. 观察 MySQL/Redis 变为 healthy 后 app 自动启动
 docker compose ps
+
+# 5. 验证 Nginx -> Spring Boot -> MySQL / Redis 全链路
+curl.exe http://localhost:8080/hello
+curl.exe http://localhost:8080/db
+curl.exe http://localhost:8080/redis
+curl.exe http://localhost:8080/actuator/health
 ```
 
 ---
 
 ## 第 5 章：日常排障、资源清理与镜像分发
+
+> **速查与 Windows 避坑**：日常查命令以及 WSL2 内存限额、C 盘 `ext4.vhdx` 压缩、日志防爆盘、Hyper-V 保留端口排查，请直接查看 [DOCKER_CHEATSHEET.md](DOCKER_CHEATSHEET.md)。
 
 ### 5.1 排障四板斧（`logs` / `inspect` / `exec` / `stats`）
 

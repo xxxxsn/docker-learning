@@ -3,9 +3,8 @@
 # 使用场景：演示真实项目中多容器协作、自定义网络按服务名互访、
 #           以及 depends_on + healthcheck 解决应用先于数据库启动的经典问题。
 #
-# 使用前准备：
-#   1. 在本目录下放置 ./app 目录（包含一个可构建的 Spring Boot 项目及 Dockerfile），
-#      或者把下方 app.build.context 改成你自己的 Spring Boot 项目路径。
+# 使用说明：
+#   1. ./app 目录已内置极简 Spring Boot 3 示例（含多阶段 Dockerfile），开箱即用。
 #   2. 可选：Copy-Item .env.example .env 按需调整端口或密码。
 #
 # 常用命令：
@@ -13,6 +12,12 @@
 #   docker compose ps              # 查看运行与健康状态
 #   docker compose logs -f app     # 查看 Spring Boot 日志
 #   docker compose down            # 停止并移除容器（保留数据库卷）
+#
+# 验证接口（通过 Nginx 8080 端口反代到 Spring Boot）：
+#   http://localhost:8080/hello           # 验证容器主机名与反代
+#   http://localhost:8080/db              # 验证 MySQL (mysql:3306) 连通性
+#   http://localhost:8080/redis           # 验证 Redis (redis:6379) 自增计数
+#   http://localhost:8080/actuator/health # 验证 Spring Boot 健康端点
 # ============================================================
 
 services:

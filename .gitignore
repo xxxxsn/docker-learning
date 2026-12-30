@@ -12,3 +12,6 @@
 Thumbs.db
 .idea/
 *.iml
+
+# Maven 构建产物（避免示例项目编译后的 target/ 被误提交）
+**/target/
