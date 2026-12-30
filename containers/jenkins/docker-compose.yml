@@ -1,0 +1,42 @@
+# ============================================================
+# Jenkins LTS 持续集成与部署（CI/CD）
+# 使用场景：拉取 Git 代码、Maven 构建、打 Docker 镜像与自动化发布练习
+# 默认端口：8088（Web 界面，避开 dev-nginx 的 8080 和 dev-xxl-job 的 8082）、50000（Agent 通信）
+# Web 地址：http://localhost:8088
+# 启动命令：docker compose up -d
+# 获取首次解锁密码：
+#   docker exec dev-jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+# ============================================================
+
+services:
+  jenkins:
+    image: jenkins/jenkins:lts-jdk17
+    container_name: dev-jenkins
+    restart: unless-stopped
+    # 如需在 Jenkins 流水线内直接调用宿主机 Docker（见下方 volumes 注释），再取消注释 user: root
+    # user: root
+    ports:
+      # 宿主机 8088 -> 容器内 Jenkins Web 8080
+      - "${JENKINS_PORT:-8088}:8080"
+      # JNLP 构建节点（Agent）连接端口
+      - "${JENKINS_AGENT_PORT:-50000}:50000"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      # 统一时区并限制初始最大堆内存
+      JAVA_OPTS: ${JENKINS_JAVA_OPTS:--Duser.timezone=Asia/Shanghai -Xmx1024m}
+    volumes:
+      # 持久化 Jenkins 插件、Job 配置、凭据与构建历史
+      - jenkins_home:/var/jenkins_home
+      # ---------- 可选：让 Jenkins 流水线复用宿主机 Docker 构建镜像（DooD 模式） ----------
+      # 注意：挂载 docker.sock 赋予了容器高权限，仅限受信任的本地学习环境使用
+      # - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - dev-net
+
+volumes:
+  jenkins_home:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

@@ -1,0 +1,85 @@
+# ============================================================
+# RocketMQ 5.3.1 单机版（NameServer + Broker + Dashboard）
+# 使用场景：电商/金融项目异步解耦、事务消息、延迟消息与顺序消息练习
+# 默认端口：
+#   9876  -> NameServer（客户端连接地址）
+#   10911 -> Broker 对外通信端口
+#   10909 -> Broker VIP 通道（HA）端口
+#   8085  -> Dashboard Web 控制台（http://localhost:8085）
+# 启动命令：docker compose up -d
+# 验证命令：浏览器打开 http://localhost:8085 查看集群与 Topic 状态
+# Spring Boot 接入要点：
+#   rocketmq.name-server=127.0.0.1:9876（宿主机运行）
+#   rocketmq.name-server=dev-rmqnamesrv:9876（dev-net 容器内运行）
+# 重要提示：
+#   conf/broker.conf 中的 brokerIP1 默认为 127.0.0.1，适配 IDEA 宿主机连容器调试；
+#   如果生产者/消费者也在 dev-net 容器内运行，请将 brokerIP1 改为 dev-rmqbroker。
+# ============================================================
+
+services:
+  # ---------- 服务 1：NameServer（路由注册中心） ----------
+  rmqnamesrv:
+    image: apache/rocketmq:5.3.1
+    container_name: dev-rmqnamesrv
+    restart: unless-stopped
+    command: sh mqnamesrv
+    ports:
+      - "${ROCKETMQ_NAMESRV_PORT:-9876}:9876"
+    environment:
+      # 限制本地 JVM 堆内存，降低内存占用
+      MAX_POSSIBLE_HEAP: 100000000
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - rmq_namesrv_logs:/home/rocketmq/logs
+    networks:
+      - dev-net
+
+  # ---------- 服务 2：Broker（消息存储与转发节点） ----------
+  rmqbroker:
+    image: apache/rocketmq:5.3.1
+    container_name: dev-rmqbroker
+    restart: unless-stopped
+    depends_on:
+      - rmqnamesrv
+    command: sh mqbroker -n dev-rmqnamesrv:9876 -c /home/rocketmq/rocketmq-5.3.1/conf/broker.conf
+    ports:
+      - "${ROCKETMQ_BROKER_HA_PORT:-10909}:10909"
+      - "${ROCKETMQ_BROKER_PORT:-10911}:10911"
+    environment:
+      NAMESRV_ADDR: dev-rmqnamesrv:9876
+      MAX_POSSIBLE_HEAP: 200000000
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      # 只读挂载自定义 Broker 配置（含 brokerIP1、自动建 Topic 等）
+      - ./conf/broker.conf:/home/rocketmq/rocketmq-5.3.1/conf/broker.conf:ro
+      # 持久化消息 CommitLog 与 ConsumeQueue 数据
+      - rmq_broker_store:/home/rocketmq/store
+      - rmq_broker_logs:/home/rocketmq/logs
+    networks:
+      - dev-net
+
+  # ---------- 服务 3：Dashboard（可视化管理控制台） ----------
+  rmqdashboard:
+    image: apacherocketmq/rocketmq-dashboard:latest
+    container_name: dev-rmqdashboard
+    restart: unless-stopped
+    depends_on:
+      - rmqnamesrv
+    ports:
+      # 宿主机 8085 -> 容器内 8080（避开 dev-nginx 的 8080）
+      - "${ROCKETMQ_DASHBOARD_PORT:-8085}:8080"
+    environment:
+      JAVA_OPTS: -Drocketmq.namesrv.addr=dev-rmqnamesrv:9876
+      TZ: ${TZ:-Asia/Shanghai}
+    networks:
+      - dev-net
+
+volumes:
+  rmq_namesrv_logs:
+  rmq_broker_store:
+  rmq_broker_logs:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

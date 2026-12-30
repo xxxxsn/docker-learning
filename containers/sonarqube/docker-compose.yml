@@ -1,0 +1,47 @@
+# ============================================================
+# SonarQube 10.7 Community（代码质量与安全静态扫描平台）
+# 使用场景：检查 Java/Spring Boot 代码异味、Bug、安全漏洞与测试覆盖率，
+#           常挂载在 Jenkins CI 流水线中作为质量门禁
+# 默认端口：9002（避开 MinIO 的 9000 / 9001）
+# Web 地址：http://localhost:9002
+# 默认账号：admin / admin（首次登录后会强制要求修改密码）
+# 启动命令：docker compose up -d
+# Maven 扫描示例（先在 SonarQube 网页生成 Token）：
+#   mvn clean verify sonar:sonar -Dsonar.host.url=http://localhost:9002 -Dsonar.token=<你的TOKEN>
+# 常见踩坑（WSL2 / Linux）：
+#   如果日志报错 "max virtual memory areas vm.max_map_count [65530] is too low"，
+#   在 Windows 执行：wsl -d docker-desktop sysctl -w vm.max_map_count=262144
+# ============================================================
+
+services:
+  sonarqube:
+    image: sonarqube:10.7-community
+    container_name: dev-sonarqube
+    restart: unless-stopped
+    ports:
+      # 宿主机 9002 -> 容器内 9000
+      - "${SONARQUBE_PORT:-9002}:9000"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      # 默认使用内置 H2 数据库（仅适合个人评估学习，升级前建议切到 PostgreSQL）
+      # 如需持久化到 dev-postgres，先建 sonar 库，再取消下面三行注释：
+      # SONAR_JDBC_URL: jdbc:postgresql://dev-postgres:5432/sonar
+      # SONAR_JDBC_USERNAME: postgres
+      # SONAR_JDBC_PASSWORD: postgres123456
+    volumes:
+      # 持久化扫描数据、内置 ES 索引、插件与日志
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+    networks:
+      - dev-net
+
+volumes:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

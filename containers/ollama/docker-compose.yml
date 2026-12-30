@@ -1,0 +1,40 @@
+# ============================================================
+# Ollama 本地大模型推理服务（适配 Spring AI）
+# 使用场景：无需外部 API Key，在本地运行对话模型或 Embedding 向量模型
+# 默认端口：11434（API 地址：http://localhost:11434）
+# 启动命令：docker compose up -d
+# 拉取模型：docker exec -it dev-ollama ollama pull qwen2.5:7b
+# 查看模型：docker exec -it dev-ollama ollama list
+# 网络互通：其他 dev-net 容器内使用 http://dev-ollama:11434
+# ============================================================
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: dev-ollama
+    restart: unless-stopped
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      # 持久化已下载的大模型权重文件，避免容器重建后重新下载数 GB 模型
+      - ollama_data:/root/.ollama
+    networks:
+      - dev-net
+    # ---------- 可选：NVIDIA GPU 加速（需安装 NVIDIA 驱动并启用 WSL2 GPU 支持） ----------
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+volumes:
+  ollama_data:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

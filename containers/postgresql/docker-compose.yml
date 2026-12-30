@@ -1,0 +1,41 @@
+# ============================================================
+# PostgreSQL 16 数据库（支持一键切换 PgVector 向量库）
+# 使用场景：通用关系型数据库；Spring AI RAG 向量存储（切换镜像为 pgvector/pgvector:pg16）
+# 默认端口：5432
+# 默认账号：postgres / postgres123456（默认建库：demo_db）
+# 启动命令：docker compose up -d
+# 网络互通：其他 dev-net 容器内使用 jdbc:postgresql://dev-postgres:5432/demo_db
+# ============================================================
+
+services:
+  postgres:
+    # 如需 pgvector 向量扩展，在 .env 中设置 POSTGRES_IMAGE=pgvector/pgvector:pg16
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
+    container_name: dev-postgres
+    restart: unless-stopped
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres123456}
+      POSTGRES_DB: ${POSTGRES_DB:-demo_db}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      # 命名卷持久化数据库数据目录
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - dev-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-demo_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+volumes:
+  postgres_data:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

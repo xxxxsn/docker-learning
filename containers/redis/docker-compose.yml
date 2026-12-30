@@ -1,0 +1,43 @@
+# ============================================================
+# Redis 7 缓存服务（Alpine 轻量版）
+# 使用场景：缓存、分布式锁、验证码/会话存储、消息发布订阅
+# 默认端口：6379
+# 默认密码：123456
+# 启动命令：docker compose up -d
+# 验证命令：docker exec -it dev-redis redis-cli ping
+# 网络互通：其他 dev-net 容器内使用 host=dev-redis, port=6379
+# ============================================================
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: dev-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    # 指定自定义配置文件，并在启动参数中传入访问密码（方便 .env 动态覆盖）
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--requirepass", "${REDIS_PASSWORD:-123456}"]
+    environment:
+      # 供 healthcheck 和容器内直接执行 redis-cli 时自动认证，避免密码明文告警
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-123456}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      # 持久化 AOF / RDB 数据文件
+      - redis_data:/data
+      # 只读挂载 Redis 配置文件
+      - ./conf/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    networks:
+      - dev-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  redis_data:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

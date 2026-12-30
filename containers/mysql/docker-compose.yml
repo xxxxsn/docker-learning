@@ -1,0 +1,42 @@
+# ============================================================
+# MySQL 8.0 数据库（本地开发推荐）
+# 使用场景：Spring Boot / Spring Cloud / 各类后端项目关系型数据库
+# 默认端口：3306
+# 默认账号：root / root123456（默认建库：demo_db）
+# 启动命令：docker compose up -d
+# 停机命令：docker compose down（保留 mysql_data 卷中的数据）
+# 网络互通：其他 dev-net 容器内使用 jdbc:mysql://dev-mysql:3306/demo_db
+# ============================================================
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: dev-mysql
+    restart: unless-stopped
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123456}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-demo_db}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      # 命名卷持久化数据库文件，防止容器重建丢数据
+      - mysql_data:/var/lib/mysql
+      # 只读挂载自定义参数（UTF8MB4、东八区、最大连接数等）
+      - ./conf/my.cnf:/etc/mysql/conf.d/custom.cnf:ro
+    networks:
+      - dev-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root123456}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  mysql_data:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

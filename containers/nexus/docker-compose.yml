@@ -1,0 +1,42 @@
+# ============================================================
+# Nexus 3.75（企业私有制品库：Maven / Docker / npm）
+# 使用场景：搭建本地 Maven 私服（代理中央仓库 + 发布内部二方包），
+#           或练习把 Docker 镜像推送到私有仓库
+# 默认端口：
+#   8089 -> Web 控制台与 Maven 仓库（http://localhost:8089）
+#   8090 -> 可选 Hosted Docker 私有仓库端口（需在 Nexus 后台创建 Docker 仓库时启用 8082）
+# 启动命令：docker compose up -d（首次启动约需 1~2 分钟初始化）
+# 获取首次 admin 密码：
+#   docker exec dev-nexus cat /nexus-data/admin.password
+# Maven settings.xml 镜像提示：
+#   将 <url> 指向 http://localhost:8089/repository/maven-public/
+#   （若在 dev-jenkins 容器内构建，使用 http://dev-nexus:8081/repository/maven-public/）
+# ============================================================
+
+services:
+  nexus:
+    image: sonatype/nexus3:3.75.1
+    container_name: dev-nexus
+    restart: unless-stopped
+    ports:
+      # Web 界面与 Maven 仓库端口
+      - "${NEXUS_PORT:-8089}:8081"
+      # 预留给 Docker Hosted 私有仓库的 HTTP 端口
+      - "${NEXUS_DOCKER_PORT:-8090}:8082"
+    environment:
+      # 限制 JVM 内存，避免本地开发占用过高（可根据机器内存上调）
+      INSTALL4J_ADD_VM_PARAMS: ${NEXUS_JVM_OPTS:--Xms512m -Xmx1024m -XX:MaxDirectMemorySize=1024m}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      # 持久化仓库构件、用户配置与数据库
+      - nexus_data:/nexus-data
+    networks:
+      - dev-net
+
+volumes:
+  nexus_data:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

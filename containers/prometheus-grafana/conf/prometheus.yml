@@ -1,0 +1,22 @@
+# ============================================================
+# Prometheus 抓取配置
+# 修改后可重启容器，或执行：curl.exe -X POST http://localhost:9090/-/reload
+# ============================================================
+
+global:
+  # 默认每 15 秒抓取一次指标
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # 1. 监控 Prometheus 自身运行状态（验证采集链路是否正常）
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # 2. 示例：监控宿主机 IDEA 中运行的 Spring Boot 应用（需引入 Actuator + Micrometer Prometheus 依赖）
+  #    确认应用已暴露 /actuator/prometheus 后，取消下面注释即可
+  # - job_name: "spring-boot-app"
+  #   metrics_path: "/actuator/prometheus"
+  #   static_configs:
+  #     - targets: ["host.docker.internal:8080"]

@@ -1,0 +1,31 @@
+# ============================================================
+# Sentinel Dashboard 1.8.8（流量防卫兵控制台）
+# 使用场景：Spring Cloud Alibaba 微服务限流、熔断、降级与热点参数规则管理
+# 默认端口：8858
+# 控制台地址：http://localhost:8858
+# 默认账号：sentinel / sentinel
+# 启动命令：docker compose up -d
+# Spring Boot 接入要点：
+#   spring.cloud.sentinel.transport.dashboard=localhost:8858
+#   （若业务服务也在 dev-net 容器内，改为 dev-sentinel:8858）
+# ============================================================
+
+services:
+  sentinel:
+    image: bladex/sentinel-dashboard:1.8.8
+    container_name: dev-sentinel
+    restart: unless-stopped
+    ports:
+      # 宿主机 8858 -> 容器内控制台端口 8858
+      - "${SENTINEL_PORT:-8858}:8858"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      # 指定控制台端口、应用名和登录账号密码（可在 .env 中覆盖）
+      JAVA_OPTS: ${SENTINEL_JAVA_OPTS:--Dserver.port=8858 -Dcsp.sentinel.dashboard.server=localhost:8858 -Dproject.name=sentinel-dashboard -Dsentinel.dashboard.auth.username=sentinel -Dsentinel.dashboard.auth.password=sentinel}
+    networks:
+      - dev-net
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

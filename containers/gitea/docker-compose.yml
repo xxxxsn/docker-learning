@@ -1,0 +1,47 @@
+# ============================================================
+# Gitea 1.22（轻量自建 Git 代码托管平台）
+# 使用场景：本地模拟 GitLab/GitHub，配合 dev-jenkins 练习完整 CI/CD 流水线
+#           （代码 Push -> Webhook 自动触发 Jenkins 拉代码、Maven 打包、部署）
+# 默认端口：
+#   3001 -> Web 界面与 HTTP Git 地址（http://localhost:3001）
+#   2222 -> SSH Git 克隆端口
+# 数据库：默认内置 SQLite3（无需依赖外部 MySQL/PG，几十 MB 内存即跑）
+# 启动命令：docker compose up -d
+# 与 dev-jenkins 联动要点：
+#   1. 已配置 GITEA__webhook__ALLOWED_HOST_LIST 允许向 dev-jenkins 发送 Webhook，
+#      否则 Gitea 会以“禁止内网地址（SSRF 防护）”拦截请求。
+#   2. Jenkins 拉取仓库地址填：http://dev-gitea:3000/<用户名>/<仓库名>.git
+#   3. Gitea 仓库 Webhook 目标 URL 填：http://dev-jenkins:8080/generic-webhook-trigger/invoke 或对应插件地址
+# ============================================================
+
+services:
+  gitea:
+    image: gitea/gitea:1.22.6
+    container_name: dev-gitea
+    restart: unless-stopped
+    ports:
+      # 宿主机 3001 -> 容器内 3000（避开 dev-grafana 的 3000）
+      - "${GITEA_HTTP_PORT:-3001}:3000"
+      # 宿主机 2222 -> 容器内 SSH 22
+      - "${GITEA_SSH_PORT:-2222}:22"
+    environment:
+      USER_UID: 1000
+      USER_GID: 1000
+      # 默认使用内置 SQLite，开箱即用
+      GITEA__database__DB_TYPE: sqlite3
+      # 关键配置：允许 Gitea 向同网段 dev-jenkins 及宿主机发送 Webhook
+      GITEA__webhook__ALLOWED_HOST_LIST: dev-jenkins,host.docker.internal,localhost,127.0.0.1
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      # 持久化 Git 仓库、SQLite 数据库、附件与配置
+      - gitea_data:/data
+    networks:
+      - dev-net
+
+volumes:
+  gitea_data:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

@@ -1,0 +1,63 @@
+# ============================================================
+# Elasticsearch 8.17 + Kibana 8.17（单机开发版）
+# 使用场景：商品全文检索、站内搜索、日志聚合与查询调试
+# 默认端口：9200（Elasticsearch API）、5601（Kibana 中文控制台）
+# 控制台地址：http://localhost:5601
+# 安全说明：为方便本地学习，默认关闭 xpack 安全认证（生产环境务必开启！）
+# 内存提示：已通过 ES_JAVA_OPTS 限制堆内存为 512MB，避免占用过多本机内存
+# 启动命令：docker compose up -d
+# 验证命令：curl.exe http://localhost:9200/_cluster/health
+# ============================================================
+
+services:
+  elasticsearch:
+    image: elasticsearch:8.17.0
+    container_name: dev-elasticsearch
+    restart: unless-stopped
+    ports:
+      - "${ES_PORT:-9200}:9200"
+    environment:
+      # 单节点模式，无需配置集群发现列表
+      discovery.type: single-node
+      # 仅限本地开发：关闭登录认证与 TLS 证书校验，浏览器/代码直连 http://localhost:9200
+      xpack.security.enabled: "false"
+      # 限制 JVM 堆内存，降低 Docker Desktop 内存压力
+      ES_JAVA_OPTS: ${ES_JAVA_OPTS:--Xms512m -Xmx512m}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      # 持久化索引数据
+      - es_data:/usr/share/elasticsearch/data
+    networks:
+      - dev-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  kibana:
+    image: kibana:8.17.0
+    container_name: dev-kibana
+    restart: unless-stopped
+    depends_on:
+      # 等待 Elasticsearch 就绪后再启动 Kibana，避免连接失败
+      elasticsearch:
+        condition: service_healthy
+    ports:
+      - "${KIBANA_PORT:-5601}:5601"
+    environment:
+      ELASTICSEARCH_HOSTS: http://dev-elasticsearch:9200
+      # 切换 Kibana 界面为简体中文
+      I18N_LOCALE: zh-CN
+      TZ: ${TZ:-Asia/Shanghai}
+    networks:
+      - dev-net
+
+volumes:
+  es_data:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

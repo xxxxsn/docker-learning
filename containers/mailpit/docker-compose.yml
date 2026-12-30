@@ -1,0 +1,39 @@
+# ============================================================
+# Mailpit 1.21（本地模拟 SMTP 邮件服务器与 Web 收件箱）
+# 使用场景：开发测试“注册验证码、找回密码、系统告警邮件”功能，
+#           所有邮件都会被截获到本地 Web 收件箱，不会真发到外部邮箱！
+# 默认端口：
+#   1025 -> SMTP 发信端口
+#   8025 -> Web 收件箱界面（http://localhost:8025）
+# 启动命令：docker compose up -d
+# Spring Boot application.yml 接入示例：
+#   spring:
+#     mail:
+#       host: localhost   # dev-net 容器内改为 dev-mailpit
+#       port: 1025
+#       properties:
+#         mail.smtp.auth: false
+#         mail.smtp.starttls.enable: false
+# ============================================================
+
+services:
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: dev-mailpit
+    restart: unless-stopped
+    ports:
+      # SMTP 服务端口
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      # 浏览器查看收件箱的 Web UI 端口
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    environment:
+      # 最多保留的测试邮件数量（防止长时间占用内存）
+      MP_MAX_MESSAGES: ${MAILPIT_MAX_MESSAGES:-5000}
+      TZ: ${TZ:-Asia/Shanghai}
+    networks:
+      - dev-net
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

@@ -1,0 +1,49 @@
+# ============================================================
+# Seata Server 2.2.0（分布式事务协调器 TC）
+# 使用场景：Spring Cloud 微服务跨库事务（AT / TCC / Saga / XA 模式）
+# 默认端口：
+#   8091 -> Seata TC 事务协调通信端口
+#   7091 -> Seata Console Web 控制台（http://localhost:7091）
+# 默认账号：seata / seata（Seata 2.x 控制台默认账号）
+# 启动命令：docker compose up -d
+# 存储与注册说明：
+#   默认 STORE_MODE=file（本地文件模式，零外部依赖开箱即用）。
+#   如需切换为 db 模式并配合 dev-nacos / dev-mysql：
+#     1. 将 STORE_MODE 改为 db 并配置 SEATA_CONFIG_NAME 或挂载 application.yml
+#     2. 在 dev-mysql 导入 Seata 官方 server 建表 SQL
+# Spring Boot 接入要点：
+#   宿主机调试时 SEATA_IP 保持 127.0.0.1；若业务容器在 dev-net 内，可改为 dev-seata
+# ============================================================
+
+services:
+  seata:
+    image: apache/seata-server:2.2.0
+    container_name: dev-seata
+    restart: unless-stopped
+    ports:
+      # TC 通信端口
+      - "${SEATA_PORT:-8091}:8091"
+      # Console 控制台端口
+      - "${SEATA_CONSOLE_PORT:-7091}:7091"
+    environment:
+      # 向注册中心或客户端通告的地址（宿主机调试用 127.0.0.1，纯容器互访改 dev-seata）
+      SEATA_IP: ${SEATA_IP:-127.0.0.1}
+      SEATA_PORT: 8091
+      # file 为本地文件存储（适合学习体验）；生产环境使用 db 模式
+      STORE_MODE: ${SEATA_STORE_MODE:-file}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      # 持久化 file 模式下的事务会话与日志
+      - seata_data:/seata-server/sessionStore
+      - seata_logs:/root/logs/seata
+    networks:
+      - dev-net
+
+volumes:
+  seata_data:
+  seata_logs:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

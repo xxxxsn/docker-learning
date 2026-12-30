@@ -1,0 +1,42 @@
+# ============================================================
+# MinIO 对象存储（S3 协议兼容）
+# 使用场景：本地开发模拟阿里云 OSS / AWS S3，调试图片、文档上传与预览
+# 默认端口：9000（S3 API 接口）、9001（Web 控制台）
+# Web 控制台：http://localhost:9001
+# 默认账号：minioadmin / minioadmin123（注意密码至少 8 位）
+# 启动命令：docker compose up -d
+# ============================================================
+
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: dev-minio
+    restart: unless-stopped
+    # 启动 MinIO 服务并固定控制台端口为 9001
+    command: server /data --console-address ":9001"
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      # 持久化上传的对象文件与 Bucket 元数据
+      - minio_data:/data
+    networks:
+      - dev-net
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  minio_data:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

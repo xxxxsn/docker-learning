@@ -1,0 +1,119 @@
+# ============================================================
+# 示例编排：Spring Boot + MySQL 8 + Redis 7 + Nginx 反向代理四件套
+# 使用场景：演示真实项目中多容器协作、自定义网络按服务名互访、
+#           以及 depends_on + healthcheck 解决应用先于数据库启动的经典问题。
+#
+# 使用前准备：
+#   1. 在本目录下放置 ./app 目录（包含一个可构建的 Spring Boot 项目及 Dockerfile），
+#      或者把下方 app.build.context 改成你自己的 Spring Boot 项目路径。
+#   2. 可选：Copy-Item .env.example .env 按需调整端口或密码。
+#
+# 常用命令：
+#   docker compose up -d --build   # 构建并后台启动全部服务
+#   docker compose ps              # 查看运行与健康状态
+#   docker compose logs -f app     # 查看 Spring Boot 日志
+#   docker compose down            # 停止并移除容器（保留数据库卷）
+# ============================================================
+
+services:
+  # ---------- 服务 1：MySQL 8 数据库 ----------
+  mysql:
+    image: mysql:8.0
+    container_name: stack-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123456}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-demo_db}
+      TZ: Asia/Shanghai
+    ports:
+      # 映射出来方便本机 Navicat / DataGrip 连接调试
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      # 命名卷持久化数据库文件，docker compose down 不会丢失数据
+      - stack_mysql_data:/var/lib/mysql
+    networks:
+      - app-net
+    healthcheck:
+      # 只有 ping 通且 root 密码可用时才标记为 healthy，确保 Spring Boot 连库不报错
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root123456}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+
+  # ---------- 服务 2：Redis 7 缓存 ----------
+  redis:
+    image: redis:7-alpine
+    container_name: stack-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:-123456}"]
+    environment:
+      # 供 healthcheck 中的 redis-cli 自动认证，避免密码出现在命令行告警里
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-123456}
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - stack_redis_data:/data
+    networks:
+      - app-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ---------- 服务 3：Spring Boot 业务应用 ----------
+  app:
+    build:
+      # 指向包含 pom.xml、src/ 和 Dockerfile（可参考 ../dockerfile-v2-multistage/）的项目目录
+      context: ./app
+      dockerfile: Dockerfile
+    image: springboot-stack-app:latest
+    container_name: stack-app
+    restart: unless-stopped
+    depends_on:
+      # 关键配置：等待 mysql 和 redis 均通过健康检查后再启动应用
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      # 直接通过 Compose 服务名 mysql / redis 访问，无需写 IP
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-demo_db}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123456}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD:-123456}
+      TZ: Asia/Shanghai
+    networks:
+      - app-net
+    # 如需绕过 Nginx 直接调试应用端口，可取消下面注释
+    # ports:
+    #   - "${APP_PORT:-8080}:8080"
+
+  # ---------- 服务 4：Nginx 反向代理入口 ----------
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: stack-nginx
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      # 宿主机访问 http://localhost:8080（或自定义 NGINX_PORT） -> 转发给 app:8080
+      - "${NGINX_PORT:-8080}:80"
+    volumes:
+      # 只读挂载反向代理配置
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - app-net
+
+# 声明本编排项目使用的命名卷
+volumes:
+  stack_mysql_data:
+  stack_redis_data:
+
+# 声明本编排项目专用的自定义桥接网络（自动提供服务名 DNS 解析）
+networks:
+  app-net:
+    driver: bridge

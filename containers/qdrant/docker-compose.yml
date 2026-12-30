@@ -1,0 +1,34 @@
+# ============================================================
+# Qdrant 向量数据库（轻量、自带 Web 管理界面）
+# 使用场景：Spring AI RAG 检索增强生成、语义搜索、Embedding 向量存储
+# 默认端口：6333（HTTP API 与 Web Dashboard）、6334（gRPC，Spring AI 默认使用）
+# 管理界面：http://localhost:6333/dashboard
+# Spring AI 接入提示：spring-ai-starter-vector-store-qdrant 默认连接 gRPC 端口 6334
+# 启动命令：docker compose up -d
+# ============================================================
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.12.5
+    container_name: dev-qdrant
+    restart: unless-stopped
+    ports:
+      # HTTP API 与内置可视化控制台
+      - "${QDRANT_HTTP_PORT:-6333}:6333"
+      # gRPC 高性能接口（Spring AI VectorStore 常用）
+      - "${QDRANT_GRPC_PORT:-6334}:6334"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      # 持久化向量集合（Collection）、索引与快照数据
+      - qdrant_data:/qdrant/storage
+    networks:
+      - dev-net
+
+volumes:
+  qdrant_data:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

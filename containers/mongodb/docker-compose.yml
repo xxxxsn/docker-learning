@@ -1,0 +1,41 @@
+# ============================================================
+# MongoDB 7 文档型数据库
+# 使用场景：存储结构灵活的 JSON/文档数据（商品扩展属性、动态表单、评论快照等）
+# 默认端口：27017
+# 默认账号：admin / admin123456
+# 启动命令：docker compose up -d
+# 验证命令：docker exec -it dev-mongodb mongosh -u admin -p admin123456 --eval "db.adminCommand('ping')"
+# 连接串示例（宿主机）：mongodb://admin:admin123456@localhost:27017/?authSource=admin
+# 连接串示例（dev-net 容器内）：mongodb://admin:admin123456@dev-mongodb:27017/?authSource=admin
+# ============================================================
+
+services:
+  mongodb:
+    image: mongo:7
+    container_name: dev-mongodb
+    restart: unless-stopped
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-admin123456}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      # 持久化 MongoDB 数据文件
+      - mongo_data:/data/db
+    networks:
+      - dev-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+volumes:
+  mongo_data:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

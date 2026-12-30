@@ -1,0 +1,44 @@
+# ============================================================
+# Nacos 2.4 单机版（注册中心与配置中心）
+# 使用场景：Spring Cloud Alibaba 微服务本地调试
+# 默认端口：8848（HTTP / 控制台）、9848（gRPC 客户端通信，Nacos 2.x 必映射）
+# 控制台地址：http://localhost:8848/nacos
+# 默认鉴权：关闭（仅限本地学习使用）；开启鉴权参考同目录 .env.example
+# 启动命令：docker compose up -d
+# ============================================================
+
+services:
+  nacos:
+    image: nacos/nacos-server:v2.4.3
+    container_name: dev-nacos
+    restart: unless-stopped
+    ports:
+      # 控制台与 HTTP API
+      - "${NACOS_PORT:-8848}:8848"
+      # Nacos 2.x gRPC 通信端口（规则为 HTTP 端口 + 1000）
+      - "${NACOS_GRPC_PORT:-9848}:9848"
+    environment:
+      # 单机模式（默认使用内置 Derby 数据存储，开箱即用无需额外连 MySQL）
+      MODE: standalone
+      PREFER_HOST_MODE: hostname
+      # 如需在本地开启 Nacos 登录鉴权，可在 .env 中覆盖以下变量
+      NACOS_AUTH_ENABLE: ${NACOS_AUTH_ENABLE:-false}
+      NACOS_AUTH_TOKEN: ${NACOS_AUTH_TOKEN:-}
+      NACOS_AUTH_IDENTITY_KEY: ${NACOS_AUTH_IDENTITY_KEY:-}
+      NACOS_AUTH_IDENTITY_VALUE: ${NACOS_AUTH_IDENTITY_VALUE:-}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      # 持久化配置数据与日志
+      - nacos_data:/home/nacos/data
+      - nacos_logs:/home/nacos/logs
+    networks:
+      - dev-net
+
+volumes:
+  nacos_data:
+  nacos_logs:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

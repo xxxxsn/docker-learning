@@ -1,0 +1,55 @@
+# ============================================================
+# Kafka 3.9 消息队列（KRaft 单机模式，无需 ZooKeeper）
+# 使用场景：高吞吐异步解耦、日志采集、事件驱动架构与数据同步
+# 默认端口：9092（宿主机客户端访问）；容器内 dev-net 访问地址为 dev-kafka:29092
+# 启动命令：docker compose up -d
+# 验证命令：
+#   创建 Topic：docker exec dev-kafka /opt/kafka/bin/kafka-topics.sh --create --topic demo-topic --bootstrap-server localhost:9092
+#   查看 Topic：docker exec dev-kafka /opt/kafka/bin/kafka-topics.sh --list --bootstrap-server localhost:9092
+# ============================================================
+
+services:
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: dev-kafka
+    restart: unless-stopped
+    ports:
+      # 宿主机 Spring Boot 应用连接 localhost:9092
+      - "${KAFKA_PORT:-9092}:9092"
+    environment:
+      # ---------- KRaft 单节点角色配置（Broker 与 Controller 合一） ----------
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@dev-kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+
+      # ---------- 双监听器配置：同时兼容“容器内互访”与“宿主机直连” ----------
+      # INTERNAL(29092) 给同一 dev-net 内的容器用；EXTERNAL(9092) 给 Windows 宿主机用
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://dev-kafka:29092,EXTERNAL://localhost:${KAFKA_PORT:-9092}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+
+      # ---------- 单机副本因子设为 1（默认值 3 在单节点下会启动/消费失败） ----------
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+      # 数据目录与集群 ID（固定 CLUSTER_ID 便于容器重建后复用已有数据卷）
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      CLUSTER_ID: ${KAFKA_CLUSTER_ID:-MkU3OEVBNTcwNTJENDM2Qk}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      # 持久化 Kafka 消息日志与元数据
+      - kafka_data:/var/lib/kafka/data
+    networks:
+      - dev-net
+
+volumes:
+  kafka_data:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

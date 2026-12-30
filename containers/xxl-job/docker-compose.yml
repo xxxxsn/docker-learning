@@ -1,0 +1,42 @@
+# ============================================================
+# XXL-JOB Admin 2.4.2 分布式任务调度中心
+# 使用场景：企业 Java 后端定时任务管理、分片广播、失败重试与执行日志查看
+# 默认端口：8082（避开 dev-nginx 的 8080 端口）
+# 控制台地址：http://localhost:8082/xxl-job-admin
+# 默认账号：admin / 123456（XXL-JOB 官方默认管理员账号）
+#
+# 【启动前必做】
+#   1. 先启动 containers/mysql（保证 dev-mysql 在 dev-net 中运行）。
+#   2. 在 dev-mysql 中执行官方初始化脚本 tables_xxl_job.sql 创建 xxl_job 库与表。
+#   3. 再在本目录执行 docker compose up -d。
+# ============================================================
+
+services:
+  xxl-job-admin:
+    image: xuxueli/xxl-job-admin:2.4.2
+    container_name: dev-xxl-job
+    restart: unless-stopped
+    ports:
+      # 宿主机 8082 -> 容器内 Tomcat 8080
+      - "${XXL_JOB_PORT:-8082}:8080"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      # 通过官方约定的 PARAMS 环境变量注入 Spring Boot 数据库与令牌参数
+      PARAMS: >-
+        --spring.datasource.url=jdbc:mysql://${XXL_JOB_DB_HOST:-dev-mysql}:${XXL_JOB_DB_PORT:-3306}/${XXL_JOB_DB_NAME:-xxl_job}?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&serverTimezone=Asia/Shanghai
+        --spring.datasource.username=${XXL_JOB_DB_USER:-root}
+        --spring.datasource.password=${XXL_JOB_DB_PASSWORD:-root123456}
+        --xxl.job.accessToken=${XXL_JOB_ACCESS_TOKEN:-default_token}
+    volumes:
+      # 持久化调度中心自身运行日志
+      - xxl_job_logs:/data/applogs
+    networks:
+      - dev-net
+
+volumes:
+  xxl_job_logs:
+
+# 加入共享网络 dev-net（需与 dev-mysql 处于同一网络才能按容器名互通）
+networks:
+  dev-net:
+    external: true

@@ -1,0 +1,61 @@
+# ============================================================
+# SkyWalking 10.1.0（OAP 分析后端 + Web UI 控制台）
+# 使用场景：Java 微服务全链路追踪、服务拓扑图、慢接口与慢 SQL 定位
+# 默认端口：
+#   11800 -> OAP gRPC 数据上报端口（Java Agent 上报地址）
+#   12800 -> OAP HTTP/GraphQL API 端口
+#   8086  -> SkyWalking Web UI（http://localhost:8086）
+# 启动命令：docker compose up -d
+# 默认存储：h2（内存嵌入式，零依赖开箱即用；重启数据清空）
+#   如需持久化到已有的 dev-elasticsearch，在 .env 中设置：
+#   SKYWALKING_STORAGE=elasticsearch
+#   并在 OAP environment 中取消 SW_STORAGE_ES_CLUSTER_NODES 注释
+# Spring Boot Java Agent 接入示例（IDEA VM options）：
+#   -javaagent:D:\tools\skywalking-agent\skywalking-agent.jar
+#   -Dskywalking.agent.service_name=demo-service
+#   -Dskywalking.collector.backend_service=127.0.0.1:11800
+#   （若业务容器在 dev-net 内，collector 地址改用 dev-skywalking-oap:11800）
+# ============================================================
+
+services:
+  # ---------- 服务 1：OAP 分析与存储后端 ----------
+  skywalking-oap:
+    image: apache/skywalking-oap-server:10.1.0
+    container_name: dev-skywalking-oap
+    restart: unless-stopped
+    ports:
+      # Java Agent gRPC 上报端口
+      - "${SKYWALKING_GRPC_PORT:-11800}:11800"
+      # HTTP / GraphQL 查询端口（供 UI 或 API 调用）
+      - "${SKYWALKING_HTTP_PORT:-12800}:12800"
+    environment:
+      # 默认使用内置 H2，无需额外部署 ES；切换 ES 时改 .env 为 elasticsearch
+      SW_STORAGE: ${SKYWALKING_STORAGE:-h2}
+      # 切换 elasticsearch 存储时取消下方注释（需先启动 containers/elasticsearch）
+      # SW_STORAGE_ES_CLUSTER_NODES: dev-elasticsearch:9200
+      JAVA_OPTS: ${SKYWALKING_JAVA_OPTS:--Xms512m -Xmx512m}
+      TZ: ${TZ:-Asia/Shanghai}
+    networks:
+      - dev-net
+
+  # ---------- 服务 2：Web 可视化界面 ----------
+  skywalking-ui:
+    image: apache/skywalking-ui:10.1.0
+    container_name: dev-skywalking-ui
+    restart: unless-stopped
+    depends_on:
+      - skywalking-oap
+    ports:
+      # 宿主机 8086 -> 容器内 8080
+      - "${SKYWALKING_UI_PORT:-8086}:8080"
+    environment:
+      # 通过 dev-net 容器名连接 OAP 后端
+      SW_OAP_ADDRESS: http://dev-skywalking-oap:12800
+      TZ: ${TZ:-Asia/Shanghai}
+    networks:
+      - dev-net
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

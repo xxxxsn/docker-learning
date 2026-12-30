@@ -1,0 +1,43 @@
+# ============================================================
+# RabbitMQ 3.13 消息队列（自带 Web 管理控制台）
+# 使用场景：异步任务解耦、削峰填谷、延迟队列与死信队列练习
+# 默认端口：5672（AMQP 协议）、15672（Web 管理后台）
+# 管理后台：http://localhost:15672
+# 默认账号：admin / admin123456
+# 启动命令：docker compose up -d
+# ============================================================
+
+services:
+  rabbitmq:
+    # 带 management 标签的镜像内置 Web 管理插件
+    image: rabbitmq:3.13-management-alpine
+    container_name: dev-rabbitmq
+    restart: unless-stopped
+    ports:
+      # 应用连接端口（AMQP）
+      - "${RABBITMQ_PORT:-5672}:5672"
+      # 浏览器访问管理界面端口
+      - "${RABBITMQ_UI_PORT:-15672}:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-admin}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-admin123456}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      # 持久化队列、交换机、用户元数据与持久化消息
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - dev-net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  rabbitmq_data:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

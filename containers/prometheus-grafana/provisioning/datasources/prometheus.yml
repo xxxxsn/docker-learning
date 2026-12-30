@@ -1,0 +1,14 @@
+# ============================================================
+# Grafana 启动自动配置：预置 Prometheus 默认数据源
+# ============================================================
+
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    # 通过共享网络 dev-net 的容器名访问 Prometheus
+    url: http://dev-prometheus:9090
+    isDefault: true
+    editable: true

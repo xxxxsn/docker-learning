@@ -1,0 +1,45 @@
+# ============================================================
+# 通用容器扩展模板（复制本目录即可快速新增一个中间件）
+# 使用方式：
+#   1. Copy-Item -Recurse _template <你的服务名>
+#   2. 按下方 TODO 注释替换为目标中间件的镜像、端口、环境变量、卷与健康检查
+#   3. 执行 docker compose config --quiet 校验语法无误后再 up -d
+# ============================================================
+
+services:
+  # TODO: 将 app 改成你的服务名（如 qdrant / mongodb / kafka）
+  app:
+    # TODO: 替换为目标镜像及明确版本号，尽量避免使用 latest
+    image: ${SERVICE_IMAGE:-nginx:1.27-alpine}
+    # TODO: 容器名建议统一遵循 dev-<服务名> 规范
+    container_name: ${CONTAINER_NAME:-dev-template}
+    restart: unless-stopped
+    ports:
+      # TODO: 格式为 "${宿主机端口变量:-默认宿主机端口}:容器内端口"
+      - "${SERVICE_PORT:-18080}:80"
+    environment:
+      # TODO: 填写中间件所需的初始化环境变量（密码/时区等），提供默认值
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      # TODO: 持久化数据推荐使用命名卷（记得同时修改下方顶层 volumes 声明）
+      - template_data:/data
+      # TODO: 如需挂载配置文件，先在本地 ./conf/ 创建对应文件再取消注释
+      # - ./conf/app.conf:/etc/app/app.conf:ro
+    networks:
+      - dev-net
+    # TODO: 按目标镜像实际情况调整健康检查命令
+    # healthcheck:
+    #   test: ["CMD-SHELL", "exit 0"]
+    #   interval: 10s
+    #   timeout: 5s
+    #   retries: 5
+
+# 声明命名卷（删除不需要的卷；TODO: 改名为 <服务名>_data）
+volumes:
+  template_data:
+
+# 加入本地开发共享网络 dev-net（首次需执行：docker network create dev-net）
+# 若不想依赖外部网络，可注释掉 external: true
+networks:
+  dev-net:
+    external: true

@@ -1,0 +1,119 @@
+# ============================================================
+# Milvus 2.4 Standalone + Attu 可视化控制台（生产级向量数据库）
+# 使用场景：中大型企业 Spring AI RAG 知识库、海量 Embedding 向量检索
+# 默认端口：
+#   19530 -> Milvus gRPC 服务端口（Spring AI VectorStore 默认连接此端口）
+#   9091  -> Milvus 健康检查与 Prometheus 指标端口
+#   8087  -> Attu Web 管理界面（http://localhost:8087）
+# 端口冲突说明：
+#   Milvus 内置依赖的 etcd 和专用 MinIO 均【不映射到宿主机】，只在 dev-net 内通信，
+#   因此不会和 containers/minio（9000/9001）发生端口冲突！
+# 启动命令：docker compose up -d
+# Spring AI 接入提示（spring-ai-starter-vector-store-milvus）：
+#   宿主机运行：host=localhost, port=19530
+#   容器内运行：host=dev-milvus, port=19530
+#   登录 Attu 时地址填写：dev-milvus:19530（无需填 localhost）
+# ============================================================
+
+services:
+  # ---------- 依赖 1：etcd（存储 Milvus 元数据） ----------
+  milvus-etcd:
+    image: quay.io/coreos/etcd:v3.5.14
+    container_name: dev-milvus-etcd
+    restart: unless-stopped
+    environment:
+      ETCD_AUTO_COMPACTION_MODE: revision
+      ETCD_AUTO_COMPACTION_RETENTION: "1000"
+      ETCD_QUOTA_BACKEND_BYTES: "4294967296"
+      ETCD_SNAPSHOT_COUNT: "50000"
+    volumes:
+      - milvus_etcd_data:/etcd
+    command: >-
+      etcd
+      -advertise-client-urls=http://127.0.0.1:2379
+      -listen-client-urls http://0.0.0.0:2379
+      --data-dir /etcd
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    networks:
+      - dev-net
+
+  # ---------- 依赖 2：内部专用 MinIO（存储向量索引文件，不暴露宿主机端口） ----------
+  milvus-minio:
+    image: minio/minio:RELEASE.2023-03-20T20-16-18Z
+    container_name: dev-milvus-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+    volumes:
+      - milvus_minio_data:/minio_data
+    command: minio server /minio_data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    networks:
+      - dev-net
+
+  # ---------- 核心服务：Milvus Standalone ----------
+  milvus-standalone:
+    image: milvusdb/milvus:v2.4.15
+    container_name: dev-milvus
+    restart: unless-stopped
+    command: ["milvus", "run", "standalone"]
+    depends_on:
+      milvus-etcd:
+        condition: service_healthy
+      milvus-minio:
+        condition: service_healthy
+    environment:
+      ETCD_ENDPOINTS: dev-milvus-etcd:2379
+      MINIO_ADDRESS: dev-milvus-minio:9000
+      TZ: ${TZ:-Asia/Shanghai}
+    ports:
+      # gRPC 向量检索接口
+      - "${MILVUS_PORT:-19530}:19530"
+      # 健康检查与指标端口（避开 Prometheus 9090）
+      - "${MILVUS_METRICS_PORT:-9091}:9091"
+    volumes:
+      - milvus_data:/var/lib/milvus
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
+      interval: 30s
+      timeout: 20s
+      retries: 5
+      start_period: 90s
+    networks:
+      - dev-net
+
+  # ---------- 管理界面：Attu Web UI ----------
+  attu:
+    image: zilliz/attu:v2.4.9
+    container_name: dev-milvus-attu
+    restart: unless-stopped
+    depends_on:
+      - milvus-standalone
+    ports:
+      # 宿主机 8087 -> 容器内 3000
+      - "${MILVUS_ATTU_PORT:-8087}:3000"
+    environment:
+      # Attu 默认指向共享网络中的 Milvus 地址
+      MILVUS_URL: dev-milvus:19530
+      TZ: ${TZ:-Asia/Shanghai}
+    networks:
+      - dev-net
+
+volumes:
+  milvus_etcd_data:
+  milvus_minio_data:
+  milvus_data:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true

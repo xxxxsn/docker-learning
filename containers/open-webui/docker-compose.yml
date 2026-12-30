@@ -1,0 +1,40 @@
+# ============================================================
+# Open WebUI（本地大模型可视化对话界面，类似 ChatGPT）
+# 使用场景：配合 dev-ollama 调试本地大模型、上传文档做 RAG 体验与 Prompt 对比
+# 默认端口：3002（避开 Grafana 3000 与 Gitea 3001）
+# Web 地址：http://localhost:3002（首次打开注册的账号即为管理员）
+# 启动前提：
+#   默认连接 dev-net 中的 dev-ollama（先启动 containers/ollama 并 pull 模型）。
+#   如果你的 Ollama 是直接安装在 Windows 宿主机上的，请在 .env 中改用：
+#   OLLAMA_BASE_URL=http://host.docker.internal:11434
+# 启动命令：docker compose up -d
+# ============================================================
+
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: dev-open-webui
+    restart: unless-stopped
+    ports:
+      # 宿主机 3002 -> 容器内 8080
+      - "${OPEN_WEBUI_PORT:-3002}:8080"
+    environment:
+      # 指向 Ollama 服务地址（默认连接容器 dev-ollama）
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://dev-ollama:11434}
+      TZ: ${TZ:-Asia/Shanghai}
+    extra_hosts:
+      # 确保切换为 host.docker.internal 时能够访问宿主机 Ollama
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # 持久化聊天记录、用户账号与知识库文件
+      - open_webui_data:/app/backend/data
+    networks:
+      - dev-net
+
+volumes:
+  open_webui_data:
+
+# 加入共享网络 dev-net（首次执行：docker network create dev-net）
+networks:
+  dev-net:
+    external: true
