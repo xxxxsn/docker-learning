@@ -10,6 +10,7 @@
 ![Conflict-Free Ports](https://img.shields.io/badge/Default%20Ports-43%20Conflict--Free-blue?style=flat-square)
 ![Stack](https://img.shields.io/badge/Focus-Java%20%C2%B7%20Spring%20Boot%20%C2%B7%20Spring%20AI-6DB33F?style=flat-square&logo=springboot&logoColor=white)
 ![Platform](https://img.shields.io/badge/Docs-Windows%20PowerShell%20%2F%20WSL2-0078D4?style=flat-square)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
 [核心亮点](#核心亮点) · [快速开始](#快速开始) · [学习路线](#两周学习路线) · [速查与避坑卡](DOCKER_CHEATSHEET.md) · [常用容器库](#25-套常用容器速查矩阵) · [企业联动组合](#4-套企业高频联动组合) · [目录结构](#目录结构) · [自定义扩展](#如何扩展新容器)
 
@@ -140,6 +141,7 @@ flowchart LR
 docker-learning/
 ├── .gitattributes                    # 强制 LF 换行符，避免 Windows CRLF 弄坏容器脚本
 ├── .gitignore                        # 忽略 .env、target/、data/、logs/ 等文件
+├── LICENSE                           # MIT 开源许可证
 ├── .github/workflows/validate.yml    # GitHub Actions：Compose 语法 + 端口 + 链接 + Maven 编译校验
 ├── README.md                         # 仓库首页导览（当前文件）
 ├── DOCKER_LEARNING_GUIDE.md          # 6 章完整自学主文档（命令 + 脚本 + 注释 + 踩坑）
@@ -201,3 +203,9 @@ containers/
 
 > [!CAUTION]
 > 本仓库所有默认账号密码及简化配置（如 Elasticsearch 默认关闭 xpack 认证、Nacos 默认免登录、Seata 默认 `file` 存储、Jenkins 可选 `docker.sock` 挂载注释）**仅限受信任的本地学习环境使用**。部署到测试或生产服务器前，务必修改强密码并开启对应安全认证与网络隔离。
+
+---
+
+## License
+
+本项目采用 [MIT License](LICENSE) 开源许可。
