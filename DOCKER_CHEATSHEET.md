@@ -84,7 +84,7 @@ services:
 
 ---
 
-## 三、Windows + Docker Desktop（WSL2）6 大高频避坑清单
+## 三、Windows + Docker Desktop（WSL2）7 大高频避坑清单
 
 ### 坑 1：WSL2 内存越占越高，电脑发卡
 Linux 内核会用空闲内存做页面缓存，默认可能吃掉宿主机 50% 物理内存。
@@ -158,3 +158,11 @@ netsh interface ipv4 show excludedportrange protocol=tcp
 **解决办法**：
 - **容器 → 宿主机**：统一使用 `host.docker.internal`（例如 `http://host.docker.internal:8080`）。
 - **容器 → 容器**：加入同一自定义网络（如本仓库统一的 `dev-net`），直接使用**容器名**（如 `dev-mysql:3306`、`dev-redis:6379`）。
+
+### 坑 7：拉取 `minio/minio` 报 `pull access denied` / `401` / 镜像源 `403`
+- **背景**：Chainguard 官方说明 MinIO 于 2025-10-23 停止发布免费社区版预编译二进制，Docker Hub（`registry-1.docker.io/minio/minio`）与 Quay（`quay.io/minio/minio`）上的镜像已撤下；同时国内第三方加速源返回 `403 Forbidden` 也可能是加速地址本身已失效。
+- **替代方案**：本仓库已切换至 Chainguard 维护的 `cgr.dev/chainguard/minio:latest`（可按 `@sha256:...` 摘要固定版本以保证可重复部署）。
+- **兼容提示**：
+  - Chainguard 为 distroless 极简镜像，**不含 `mc`、`curl`、`sh`**，因此不要再配容器内 `healthcheck: ["CMD", "mc", "ready", "local"]`，改为从宿主机访问 `http://localhost:9000/minio/health/live` 探测。
+  - 镜像 `Entrypoint` 已是 `["/usr/bin/minio"]`，Compose 中 `command` 直接从 `server` 开始传参即可（不要再多写一个 `minio`）。
+  - 镜像默认以非 root 用户（UID `65532`）运行；如果挂载本地卷出现 `permission denied`，可先给卷授权或仅在本地调试时加上 `user: "0:0"`。

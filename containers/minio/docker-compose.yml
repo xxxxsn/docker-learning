@@ -1,19 +1,27 @@
 # ============================================================
-# MinIO 对象存储（S3 协议兼容）
+# MinIO 对象存储（S3 协议兼容，Chainguard 镜像）
 # 使用场景：本地开发模拟阿里云 OSS / AWS S3，调试图片、文档上传与预览
 # 默认端口：9000（S3 API 接口）、9001（Web 控制台）
 # Web 控制台：http://localhost:9001
 # 默认账号：minioadmin / minioadmin123（注意密码至少 8 位）
 # 启动命令：docker compose up -d
+#
+# 镜像来源说明：
+#   MinIO 于 2025-10-23 停止发布免费社区版预编译二进制，Docker Hub / Quay 上
+#   原 minio/minio 镜像已撤下；此处改用 Chainguard 维护的 cgr.dev/chainguard/minio。
+#   如需固定版本，可在 .env 中将 MINIO_IMAGE 指向具体 @sha256 摘要。
 # ============================================================
 
 services:
   minio:
-    image: minio/minio:latest
+    image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio:latest}
     container_name: dev-minio
     restart: unless-stopped
-    # 启动 MinIO 服务并固定控制台端口为 9001
+    # 该镜像 Entrypoint 为 /usr/bin/minio，直接传 server 参数并固定控制台端口为 9001
     command: server /data --console-address ":9001"
+    # Chainguard 镜像默认以非 root 用户（UID 65532）运行；
+    # 若首次挂载命名卷 /data 报 permission denied，可取消下面注释临时以 root 运行：
+    # user: "0:0"
     ports:
       - "${MINIO_API_PORT:-9000}:9000"
       - "${MINIO_CONSOLE_PORT:-9001}:9001"
@@ -26,12 +34,8 @@ services:
       - minio_data:/data
     networks:
       - dev-net
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 15s
+    # 说明：Chainguard 为 distroless 极简镜像，不含 mc / curl / sh，故不再配置容器内 healthcheck。
+    # 启动后可从宿主机访问 http://localhost:9000/minio/health/live 验证存活。
 
 volumes:
   minio_data:

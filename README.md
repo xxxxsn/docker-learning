@@ -145,7 +145,7 @@ docker-learning/
 ├── .github/workflows/validate.yml    # GitHub Actions：Compose 语法 + 端口 + 链接 + Maven 编译校验
 ├── README.md                         # 仓库首页导览（当前文件）
 ├── DOCKER_LEARNING_GUIDE.md          # 6 章完整自学主文档（命令 + 脚本 + 注释 + 踩坑）
-├── DOCKER_CHEATSHEET.md              # 一页纸速查卡 & Windows/WSL2 6 大避坑清单
+├── DOCKER_CHEATSHEET.md              # 一页纸速查卡 & Windows/WSL2 7 大避坑清单
 ├── examples/                         # 配合主文档实操的示例文件
 │   ├── dockerfile-v1-basic/          # 第 3 章：基础版 Spring Boot Dockerfile
 │   ├── dockerfile-v2-multistage/     # 第 3 章：多阶段构建优化版 Dockerfile + .dockerignore

@@ -31,7 +31,7 @@ docker network create dev-net
 | 目录 | 容器名 | 默认镜像 | 默认宿主机端口 | 默认账号 / 密码 | 使用场景与说明 |
 |---|---|---|---|---|---|
 | [nginx](nginx/docker-compose.yml) | `dev-nginx` | `nginx:1.27-alpine` | `8080` | 无 | 静态资源托管、反向代理（附 `default.conf` 与首页） |
-| [minio](minio/docker-compose.yml) | `dev-minio` | `minio/minio:latest` | `9000`(API) / `9001`(UI) | `minioadmin` / `minioadmin123` | S3 兼容对象存储（本地调试文件上传/OSS） |
+| [minio](minio/docker-compose.yml) | `dev-minio` | `cgr.dev/chainguard/minio:latest` | `9000`(API) / `9001`(UI) | `minioadmin` / `minioadmin123` | S3 兼容对象存储（Chainguard distroless 替代原 `minio/minio`） |
 | [elasticsearch](elasticsearch/docker-compose.yml) | `dev-elasticsearch` / `dev-kibana` | `elasticsearch:8.17.0` / `kibana:8.17.0` | `9200` / `5601`(UI) | 无（本地关认证） | 全文检索与日志分析（堆内存限 512MB，Kibana 中文） |
 
 ### 三、消息队列与微服务治理

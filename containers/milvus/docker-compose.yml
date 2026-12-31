@@ -42,21 +42,21 @@ services:
       - dev-net
 
   # ---------- 依赖 2：内部专用 MinIO（存储向量索引文件，不暴露宿主机端口） ----------
+  # 说明：原 minio/minio 已从 Docker Hub / Quay 撤下，此处改用 Chainguard 维护的 MinIO 镜像；
+  #       该镜像 Entrypoint 已是 /usr/bin/minio，故 command 直接从 server 开始传参，
+  #       且 distroless 镜像不含 curl/mc/sh，因此不再配置容器内 healthcheck。
   milvus-minio:
-    image: minio/minio:RELEASE.2023-03-20T20-16-18Z
+    image: ${MILVUS_MINIO_IMAGE:-cgr.dev/chainguard/minio:latest}
     container_name: dev-milvus-minio
     restart: unless-stopped
+    # 默认以非 root 用户（UID 65532）运行；若挂载 /minio_data 报权限错误，可取消下面注释：
+    # user: "0:0"
     environment:
-      MINIO_ACCESS_KEY: minioadmin
-      MINIO_SECRET_KEY: minioadmin
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
     volumes:
       - milvus_minio_data:/minio_data
-    command: minio server /minio_data --console-address ":9001"
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 30s
-      timeout: 20s
-      retries: 3
+    command: ["server", "/minio_data", "--console-address", ":9001"]
     networks:
       - dev-net
 
@@ -70,7 +70,7 @@ services:
       milvus-etcd:
         condition: service_healthy
       milvus-minio:
-        condition: service_healthy
+        condition: service_started
     environment:
       ETCD_ENDPOINTS: dev-milvus-etcd:2379
       MINIO_ADDRESS: dev-milvus-minio:9000

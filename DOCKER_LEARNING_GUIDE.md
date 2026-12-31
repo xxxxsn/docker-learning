@@ -625,7 +625,7 @@ docker images my-springboot
 | **Redis** | `redis:7-alpine` | `6379` | 密码 `123456` | 缓存、分布式锁、会话（附 AOF 持久化 `redis.conf`） | [containers/redis](containers/redis/docker-compose.yml) |
 | **MongoDB** | `mongo:7` | `27017` | `admin` / `admin123456` | 文档型数据库（动态结构 JSON / 评论快照等） | [containers/mongodb](containers/mongodb/docker-compose.yml) |
 | **Nginx** | `nginx:1.27-alpine` | `8080` | 无 | 静态资源托管、反向代理（附 `default.conf` 与首页） | [containers/nginx](containers/nginx/docker-compose.yml) |
-| **MinIO** | `minio/minio:latest` | `9000`(API) / `9001`(UI) | `minioadmin` / `minioadmin123` | S3 兼容对象存储、文件上传本地调试 | [containers/minio](containers/minio/docker-compose.yml) |
+| **MinIO** | `cgr.dev/chainguard/minio:latest` | `9000`(API) / `9001`(UI) | `minioadmin` / `minioadmin123` | S3 兼容对象存储（Chainguard 镜像替代原 `minio/minio`） | [containers/minio](containers/minio/docker-compose.yml) |
 | **Elasticsearch + Kibana** | `elasticsearch:8.17.0` / `kibana:8.17.0` | `9200` / `5601`(UI) | 无（本地关认证） | 全文检索与日志分析（已限堆 512MB、Kibana 中文界面） | [containers/elasticsearch](containers/elasticsearch/docker-compose.yml) |
 | **RabbitMQ** | `rabbitmq:3.13-management-alpine` | `5672` / `15672`(UI) | `admin` / `admin123456` | 消息队列、异步解耦（自带 Web 管理控制台） | [containers/rabbitmq](containers/rabbitmq/docker-compose.yml) |
 | **Kafka** | `apache/kafka:3.9.0` | `9092` | 无 | 高吞吐消息队列（KRaft 单机，容器内用 `dev-kafka:29092`） | [containers/kafka](containers/kafka/docker-compose.yml) |
